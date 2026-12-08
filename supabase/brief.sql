@@ -44,6 +44,16 @@ alter table public.brief_responses enable row level security;
 -- No policies: anon and authenticated get nothing, by design.
 revoke all on table public.brief_responses from anon, authenticated;
 
+-- The service role bypasses row level security but still needs the table
+-- privileges explicitly. Without them PostgREST answers 403 (42501
+-- "permission denied for table"), and /api/brief reports that as
+-- `storage_unauthorized` while every configured variable is right: the site
+-- looks broken for reasons that are invisible in the Vercel dashboard.
+-- `select` is not optional — the endpoint writes with
+-- `prefer: return=representation`, so the stored row comes back on insert and
+-- on update.
+grant select, insert, update on table public.brief_responses to service_role;
+
 create or replace function public.brief_touch_updated_at()
 returns trigger
 language plpgsql
