@@ -3,5 +3,9 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "trailingSlash": true
+  "trailingSlash": true,
+  "crons": [
+    { "path": "/api/keepalive", "schedule": "17 3 * * *" },
+    { "path": "/api/keepalive", "schedule": "17 15 * * *" }
+  ]
 }

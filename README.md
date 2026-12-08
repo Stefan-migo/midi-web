@@ -125,6 +125,32 @@ o exportándola a CSV para la síntesis. La consulta queda al final de
 acceso, límites de cada respuesta, validación, actualización por id y que la
 `service_role` key nunca vuelva en una respuesta.
 
+### Que el proyecto no se pause
+
+En el plan Free, Supabase pausa un proyecto que se queda una semana sin
+actividad, y mientras está pausado el sitio no guarda ni lee nada.
+`api/keepalive.mjs` hace la lectura mínima que cuenta como actividad —`select id`
+con `limit 1` sobre `brief_responses`, una consulta real a Postgres, no una ruta
+estática— y `vercel.json` la dispara dos veces por día con cron de Vercel. En
+Hobby cada job corre una vez por día, así que son dos jobs a doce horas de
+distancia: si una invocación se demora, la otra cubre la ventana. No hace falta
+otro servicio ni otra copia de la secret key: usa las mismas variables del
+brief.
+
+Falta una variable más: `CRON_SECRET`, una cadena aleatoria de 16 caracteres o
+más. Vercel la manda como `Authorization: Bearer …` en cada invocación y el
+endpoint la compara en tiempo constante, así que el keepalive no queda como un
+botón público que gasta base de datos. Sin esa variable el endpoint responde
+`503 not_configured` y no toca nada.
+
+Por qué un cron de Vercel y no GitHub Actions: las credenciales ya viven en este
+deployment, y un repositorio público desactiva sus workflows programados después
+de 60 días sin actividad — justo el silencio que este keepalive evita.
+
+`npm run check:keepalive` fija el contrato sin base de datos: método, secreto,
+la URL consultada, que la respuesta no devuelva ni la fila ni las credenciales, y
+que `vercel.json` siga agendándolo dos veces al día.
+
 ## Dónde vive cada cosa
 
 | Ruta | Qué es |
@@ -133,7 +159,7 @@ acceso, límites de cada respuesta, validación, actualización por id y que la
 | `src/content/` | Todo el texto, los links y la galería, como datos tipados. |
 | `src/styles/` | Hoja de estilos. |
 | `src/main.ts` | Motor de escenas: pinta el arte y maneja la interacción. |
-| `api/` | Funciones de Vercel: el proxy del visualizador en vivo y la escritura del brief. |
+| `api/` | Funciones de Vercel: el proxy del visualizador en vivo, la escritura del brief y el keepalive de Supabase. |
 | `supabase/` | Esquema SQL del brief. Se corre a mano en el panel de Supabase. |
 | `brief/` | Página privada del brief individual. Ver arriba. |
 | `public/assets/` | Logos y piezas del archivo. |
