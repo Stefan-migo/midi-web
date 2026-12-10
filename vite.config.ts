@@ -44,6 +44,16 @@ function prerenderRoutes(base: string, siteUrl?: string): Plugin {
         });
       }
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt({ base, siteUrl }) });
+      // Baseline for the draft preview: `api/preview/[id]` renders with this same
+      // renderer over this same content snapshot, so a preview can differ from the
+      // deployed page only where the draft differs. `cards` is the set of archive
+      // cards a draft is allowed to belong to.
+      this.emitFile({ type: 'asset', fileName: '_preview/shell.html', source: shell });
+      this.emitFile({
+        type: 'asset',
+        fileName: '_preview/state.json',
+        source: JSON.stringify({ base, siteUrl, site, cards: archiveCards.map((card) => card.id) }),
+      });
       const llms = llmsTxt(routes, site.name, { base, siteUrl });
       if (llms !== undefined) this.emitFile({ type: 'asset', fileName: 'llms.txt', source: llms });
       const sitemap = sitemapXml(routes, { base, siteUrl });

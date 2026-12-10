@@ -4,6 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "trailingSlash": true,
+  "functions": {
+    "api/preview/[id].mjs": { "includeFiles": "dist/_preview/**" }
+  },
   "crons": [
     { "path": "/api/keepalive", "schedule": "17 3 * * *" },
     { "path": "/api/keepalive", "schedule": "17 15 * * *" }

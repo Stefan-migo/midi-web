@@ -86,3 +86,17 @@ if (typeof __CMS_HOME_SCENE__ !== 'undefined' && __CMS_HOME_SCENE__) {
   const home = site.scenes.find((scene) => scene.id === 'inicio');
   if (home) Object.assign(home, __CMS_HOME_SCENE__);
 }
+
+/**
+ * Draft override injected by `api/preview/[id]` before this module runs.
+ *
+ * The hero is re-read from this module on hydration, so patching only the server
+ * HTML would be overwritten by the client a frame later. Nothing but the preview
+ * page sets this, and a draft never reaches a published build.
+ */
+const previewHome = (globalThis as { __MIDI_PREVIEW_HOME__?: Pick<Site['scenes'][number], 'title' | 'subtitle'> })
+  .__MIDI_PREVIEW_HOME__;
+if (previewHome && typeof previewHome === 'object') {
+  const home = site.scenes.find((scene) => scene.id === 'inicio');
+  if (home) Object.assign(home, previewHome);
+}

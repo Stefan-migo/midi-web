@@ -8,7 +8,7 @@
 
 With the local throwaway Supabase stack running and a local `CMS_URL` set, run `npm run seed:cms`. This is a **local bootstrap fixture**, not a product import tool. It writes drafts and publication snapshots for the five MIDI cards and home singleton directly into the local database container. Production content import is a later phase; the public API is read-only by design.
 
-## Preview de borradores — definido, todavía no cableado
+## Preview de borradores
 
 El fetch de build lee **solo publicaciones**. Un borrador no está en `cms.publications`, así que no puede llegar por ese camino: es una decisión de diseño, no una limitación pendiente de arreglar.
 
@@ -21,16 +21,28 @@ El mecanismo tiene dos mitades.
 - devuelve el **borrador** con `Cache-Control: no-store` y `X-Robots-Tag: noindex`
 - lee con la conexión privilegiada del servidor: el token es la única puerta, y por eso el rol público no participa
 
-**MIDI — pendiente.** Al ser un sitio estático, el preview no se resuelve en build. Necesita una función serverless (`api/preview.mjs`) que:
+**MIDI — implementado.** `GET /api/preview/<id>?token=…` (`api/preview/[id].mjs`):
 
-1. verifique su propio token de corta duración, emitido por el panel del CMS
-2. llame al endpoint del CMS con `PREVIEW_SECRET`, **siempre del lado servidor**
-3. devuelva el borrador con `no-store` y `noindex`
-4. nunca exponga el secreto al navegador
+1. verifica el token de corta duración que emite el panel: mismo formato que el CMS, caducidad comprobada y comparación en tiempo constante
+2. acuña un token nuevo y pide el borrador al CMS; `PREVIEW_SECRET` **nunca sale del servidor**
+3. renderiza con `renderRouteHtml`, el mismo renderer del build, sobre el baseline que emite `vite build` en `dist/_preview/` (`shell.html` + `state.json`): el sitio desplegado con **un solo documento sin publicar**
+4. responde HTML con `no-store`, `noindex` y `referrer-policy: no-referrer` (la URL lleva el token)
 
-La página de preview renderiza con el mismo renderer, tomando el borrador en runtime en lugar del contenido publicado.
+El baseline es un snapshot del contenido **publicado** en el momento del build, así que el preview muestra exactamente lo que muestra el sitio, más el borrador. El cliente hidrata desde su propio bundle, así que el borrador también viaja al navegador: `__MIDI_PREVIEW_SCENE__` fija la escena inicial (la ruta del preview no es una ruta del sitio), `__MIDI_PREVIEW_HOME__` el título y el subtítulo del hero, y `__MIDI_PREVIEW_CARDS__` las tarjetas del archivo. Sin eso el cliente repinta con lo publicado un frame después y el preview miente. Un borrador de obra que no corresponda a ninguna tarjeta del sitio se rechaza con 404: no se inventa un lugar para mostrarlo.
 
-**Por qué no está hecho:** el panel ya emite tokens y el endpoint responde, pero la función y la página de preview no existen. Sin ellas no se puede ver un borrador en el frontend real, así que **el preview no se declara completado** hasta comprobarlo en MIDI.
+El panel enlaza este preview como «Preview en el sitio» cuando `NEXT_PUBLIC_PREVIEW_SITE_URL` apunta al sitio desplegado.
+
+**Cómo se comprueba**, con el stack arriba y el CMS servido:
+
+```bash
+CMS_URL=http://127.0.0.1:3032 npx vite build
+npm run check:preview
+CMS_URL=http://127.0.0.1:3032 PREVIEW_SECRET=local-preview-secret npm run preview:draft
+```
+
+`check:preview` fija el formato del token contra un vector propio (si el CMS o el sitio cambian el formato, falla acá y no en un 401 mudo), y `preview:draft` sirve `dist` y la función en un solo origen —lo que `vite dev` no hace— e imprime una URL por documento publicado.
+
+**Lo único no probado en Vercel:** el `includeFiles` de `dist/_preview/**` y la ruta dinámica `api/preview/[id].mjs`. En local el handler se empaqueta y ejecuta con el mismo bundler (esbuild) que usa el despliegue, así que lo que falta comprobar es el empaquetado del deploy, no la función.
 
 ## Pendiente del build remoto
 
