@@ -1,5 +1,7 @@
 import type { Site } from './types';
 
+declare const __CMS_HOME_SCENE__: Pick<Site['scenes'][number], 'title' | 'subtitle'> | null;
+
 export const site: Site = {
   name: 'MIDI', // web/index.html:2
   // TODO(T2): A sourced tagline is needed; web/index.html's description is metadata, not a tagline.
@@ -79,3 +81,8 @@ export const site: Site = {
     },
   ],
 };
+
+if (typeof __CMS_HOME_SCENE__ !== 'undefined' && __CMS_HOME_SCENE__) {
+  const home = site.scenes.find((scene) => scene.id === 'inicio');
+  if (home) Object.assign(home, __CMS_HOME_SCENE__);
+}

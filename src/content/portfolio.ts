@@ -45,6 +45,8 @@ export function isLockedPiece(piece: string, narrow: boolean): boolean {
   return lockedPieces.has(piece) && !(narrow && narrowCardOverrides.has(piece));
 }
 
+declare const __CMS_ARCHIVE_CARDS__: ArchiveCard[] | null;
+
 export const archiveCards: ArchiveCard[] = [
   {
     id: 'card-1',
@@ -143,6 +145,13 @@ export const archiveCards: ArchiveCard[] = [
     upcoming: true,
   },
 ];
+
+if (typeof __CMS_ARCHIVE_CARDS__ !== 'undefined' && __CMS_ARCHIVE_CARDS__) {
+  for (const cmsCard of __CMS_ARCHIVE_CARDS__) {
+    const card = archiveCards.find((item) => item.id === cmsCard.id);
+    if (card) Object.assign(card, cmsCard);
+  }
+}
 
 /** The card a piece belongs to, if it has one. */
 export function cardForPiece(piece: string, narrow = false): ArchiveCard | undefined {

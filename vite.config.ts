@@ -1,6 +1,8 @@
 import { defineConfig, loadEnv } from 'vite';
 import type { Plugin } from 'vite';
 import { site } from './src/content/site';
+import { archiveCards } from './src/content/portfolio';
+import { loadCmsContent } from './src/content/cms';
 import { buildRoutes } from './src/lib/routes';
 import { renderRouteHtml } from './src/lib/route-html';
 import { llmsTxt, robotsTxt, sitemapXml } from './src/lib/seo';
@@ -77,7 +79,7 @@ function devRoutes(): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode }) => {
   // `loadEnv` with a relative dir avoids depending on Node globals in the
   // browser-facing tsconfig while keeping the base path deployable anywhere.
   const env = loadEnv(mode, '.', '');
@@ -85,8 +87,22 @@ export default defineConfig(({ mode }) => {
   // The canonical home of the site. Override it with SITE_URL when the site
   // moves, or when building a preview on a different origin.
   const siteUrl = env['SITE_URL'] || DEFAULT_SITE_URL;
+  const cmsUrl = env['CMS_URL'];
+  if (cmsUrl) {
+    try {
+      const parsed = new URL(cmsUrl);
+      if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('solo se admite HTTP o HTTPS');
+      await loadCmsContent(parsed.origin, archiveCards, site);
+    } catch (error) {
+      throw new Error(`CMS_URL inválida o contenido CMS no disponible: ${String(error)}`);
+    }
+  }
   return {
     base,
+    define: {
+      __CMS_ARCHIVE_CARDS__: cmsUrl ? JSON.stringify(archiveCards) : 'null',
+      __CMS_HOME_SCENE__: cmsUrl ? JSON.stringify(site.scenes.find((scene) => scene.id === 'inicio')) : 'null',
+    },
     plugins: [prerenderRoutes(base, siteUrl), devRoutes()],
     build: {
       rollupOptions: {

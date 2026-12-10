@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "seed:cms": "node scripts/seed-cms.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:routes": "node scripts/check-routes.mjs",
