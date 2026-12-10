@@ -6,15 +6,18 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "seed:cms": "node scripts/seed-cms.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "check:routes": "node scripts/check-routes.mjs",
-    "verify": "npm run typecheck && npm run build && npm run check:routes && npm run check:motion && npm run check:links && npm run check:hub && npm run check:viewer && npm run check:brief && npm run check:keepalive",
+    "verify": "npm run typecheck && npm run build && npm run check:routes && npm run check:motion && npm run check:links && npm run check:hub && npm run check:viewer && npm run check:brief && npm run check:keepalive && npm run check:preview",
     "check:motion": "node scripts/check-motion.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:viewer": "node scripts/check-viewer-api.mjs",
     "check:brief": "node scripts/check-brief-api.mjs",
     "check:keepalive": "node scripts/check-keepalive.mjs",
+    "check:preview": "node scripts/check-preview-api.mjs",
+    "preview:draft": "node scripts/preview-live.mjs",
     "check:hub": "node scripts/check-hub.mjs"
   },
   "devDependencies": {
@@ -23,5 +26,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
   }
 }

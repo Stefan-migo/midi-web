@@ -45,6 +45,8 @@ export function isLockedPiece(piece: string, narrow: boolean): boolean {
   return lockedPieces.has(piece) && !(narrow && narrowCardOverrides.has(piece));
 }
 
+declare const __CMS_ARCHIVE_CARDS__: ArchiveCard[] | null;
+
 export const archiveCards: ArchiveCard[] = [
   {
     id: 'card-1',
@@ -143,6 +145,26 @@ export const archiveCards: ArchiveCard[] = [
     upcoming: true,
   },
 ];
+
+if (typeof __CMS_ARCHIVE_CARDS__ !== 'undefined' && __CMS_ARCHIVE_CARDS__) {
+  for (const cmsCard of __CMS_ARCHIVE_CARDS__) {
+    const card = archiveCards.find((item) => item.id === cmsCard.id);
+    if (card) Object.assign(card, cmsCard);
+  }
+}
+
+/**
+ * Draft override injected by `api/preview/[id]` before this module runs. Only the
+ * preview page sets it: a draft never reaches a published build, so this is the
+ * one place where the running page shows content nobody has published yet.
+ */
+const previewCards = (globalThis as { __MIDI_PREVIEW_CARDS__?: ArchiveCard[] }).__MIDI_PREVIEW_CARDS__;
+if (Array.isArray(previewCards)) {
+  for (const previewCard of previewCards) {
+    const card = archiveCards.find((item) => item.id === previewCard.id);
+    if (card) Object.assign(card, previewCard);
+  }
+}
 
 /** The card a piece belongs to, if it has one. */
 export function cardForPiece(piece: string, narrow = false): ArchiveCard | undefined {

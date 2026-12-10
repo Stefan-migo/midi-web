@@ -30,6 +30,15 @@ function must<T extends Element>(selector: string): T {
 const base = import.meta.env.BASE_URL;
 const routes: RouteSpec[] = buildRoutes(site);
 const scenes: Scene[] = routes.map((route) => route.scene);
+/**
+ * The draft preview is served from `/api/preview/<id>`, which is not a route, so the
+ * first scene comes from the hint the preview page injects. After that first paint
+ * the path owns the scene again and navigation behaves as on the published site.
+ */
+const previewScene = (globalThis as { __MIDI_PREVIEW_SCENE__?: string }).__MIDI_PREVIEW_SCENE__;
+let routeHint: number | undefined = previewScene
+  ? Math.max(0, routes.findIndex((route) => route.id === previewScene))
+  : undefined;
 
 const world = must<HTMLElement>('#world');
 // ?hover=flip compares against the previous gesture; invert is the default.
@@ -494,7 +503,8 @@ function layoutCards(): void {
   }
 }
 function setScene(animate = true): void {
-  targetPosition = routeIndex(location.pathname, routes, base);
+  targetPosition = routeHint ?? routeIndex(location.pathname, routes, base);
+  routeHint = undefined;
   sceneIndex = targetPosition;
   closeContent(false);
   cancelTransition?.();
